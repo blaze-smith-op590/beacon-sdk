@@ -1,15 +1,13 @@
 import * as sodium from 'libsodium-wrappers'
 import { myWindow } from '../MockWindow'
-import { P2PPairingRequest, ExtensionMessage, ExtensionMessageTarget, Origin } from '..'
+import { ExtensionMessage, ExtensionMessageTarget, Origin, Serializer } from '..'
 import { PostMessagePairingResponse } from '../types/PostMessagePairingResponse'
 import { PostMessagePairingRequest } from '../types/PostMessagePairingRequest'
 import {
   decryptCryptoboxPayload,
   sealCryptobox,
   openCryptobox,
-  encryptCryptoboxPayload,
-  toHex,
-  getKeypairFromSeed
+  encryptCryptoboxPayload
 } from './../utils/crypto'
 import { CommunicationClient } from './CommunicationClient'
 
@@ -34,11 +32,10 @@ export class PostMessageClient extends CommunicationClient {
     await sodium.ready
   }
 
-  public async getHandshakeInfo(): Promise<P2PPairingRequest> {
+  public async getHandshakeInfo(): Promise<PostMessagePairingRequest> {
     return {
       name: this.name,
-      publicKey: await this.getPublicKey(),
-      relayServer: ''
+      publicKey: await this.getPublicKey()
     }
   }
 
@@ -92,7 +89,14 @@ export class PostMessageClient extends CommunicationClient {
       this.keyPair.privateKey
     )
 
-    myWindow.postMessage(await encryptCryptoboxPayload(message, sharedTx))
+    const payload = await encryptCryptoboxPayload(message, sharedTx)
+
+    const msg: ExtensionMessage<string> = {
+      target: ExtensionMessageTarget.EXTENSION,
+      payload
+    }
+
+    myWindow.postMessage(msg as any, '*')
   }
 
   public async listenForChannelOpening(
@@ -102,7 +106,8 @@ export class PostMessageClient extends CommunicationClient {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fn = async (event: any): Promise<void> => {
-      const data = event.data as ExtensionMessage<string>
+      console.log('GOT A MESSAGE', event)
+      const data = event?.data?.message as ExtensionMessage<string>
       if (
         data &&
         data.target === ExtensionMessageTarget.PAGE &&
@@ -124,6 +129,8 @@ export class PostMessageClient extends CommunicationClient {
               this.keyPair.privateKey
             )
 
+            console.log(decrypted)
+
             messageCallback(JSON.parse(decrypted))
 
             myWindow.removeEventListener('message', fn)
@@ -135,32 +142,11 @@ export class PostMessageClient extends CommunicationClient {
       }
     }
 
-    const keypair = await getKeypairFromSeed('test-extension')
-
-    const pairInfo: PostMessagePairingRequest = {
-      name: 'TEST',
-      publicKey: toHex(keypair.publicKey)
-    }
-
-    const encryptedMessage: string = await sealCryptobox(
-      JSON.stringify(pairInfo),
-      Buffer.from(await this.getPublicKey(), 'hex')
-    )
-
-    console.log('encrypted', encryptedMessage)
-
-    fn({
-      data: {
-        target: 'toPage',
-        payload: encryptedMessage
-      }
-    }).catch(console.error)
-
     myWindow.addEventListener('message', fn)
 
     const message: ExtensionMessage<string> = {
       target: ExtensionMessageTarget.EXTENSION,
-      payload: 'OPENING'
+      payload: await new Serializer().serialize(await this.getHandshakeInfo())
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     myWindow.postMessage(message as any, '*')
@@ -170,11 +156,25 @@ export class PostMessageClient extends CommunicationClient {
     await this.log('open channel')
 
     const encryptedMessage: string = await sealCryptobox(
-      await this.getPublicKey(),
+      JSON.stringify(await this.getHandshakeInfo()),
       Buffer.from(recipientPublicKey, 'hex')
     )
 
     console.log('open channel encrypted message', encryptedMessage)
+
+    myWindow.postMessage(encryptedMessage)
+    const message: ExtensionMessage<string> = {
+      target: ExtensionMessageTarget.PAGE,
+      payload: encryptedMessage
+    }
+    chrome.tabs.query({}, (tabs: chrome.tabs.Tab[]) => {
+      // TODO: Find way to have direct communication with tab
+      tabs.forEach(({ id }: chrome.tabs.Tab) => {
+        if (id) {
+          chrome.tabs.sendMessage(id, message)
+        }
+      }) // Send message to all tabs
+    })
   }
 
   public async isChannelOpenMessage(message: any): Promise<boolean> {
