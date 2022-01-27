@@ -1,4 +1,4 @@
-import { WalletInfo } from 'src/events'
+import { WalletInfo } from '../events'
 import { AccountInfo, AppMetadata, BlockExplorer, BeaconMessageType, ConnectionContext } from '../'
 
 interface ResponseInput {
