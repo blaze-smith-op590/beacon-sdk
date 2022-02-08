@@ -171,36 +171,18 @@
 
       // Initiate a permission request
       const requestPermission = (callback) => {
-        const substrateBlockchain = new beacon.SubstrateBlockchain()
-        client.addBlockchain(substrateBlockchain)
         client
-          .permissionRequest({
-            blockchainIdentifier: 'substrate',
-            type: 'permission_request',
-            blockchainData: {
-              appMetadata: {
-                name: 'Test dApp'
-              },
-              scopes: [0],
-              networks: [{ genesisHash: 'xxx' }]
+          .requestPermissions(/*{ network: { type: beacon.NetworkType.DELPHINET } }*/)
+          .then((permissions) => {
+            console.log('permissions', permissions)
+            if (callback) {
+              callback(permissions)
             }
+            updateActiveAccount()
           })
-          .then((res) => {
-            console.log('res', res)
+          .catch((error) => {
+            console.log('error during permission request', error)
           })
-
-        // client
-        //   .requestPermissions(/*{ network: { type: beacon.NetworkType.DELPHINET } }*/)
-        //   .then((permissions) => {
-        //     console.log('permissions', permissions)
-        //     if (callback) {
-        //       callback(permissions)
-        //     }
-        //     updateActiveAccount()
-        //   })
-        //   .catch((error) => {
-        //     console.log('error during permission request', error)
-        //   })
       }
 
       // Add event listener to the button
