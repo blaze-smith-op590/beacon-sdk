@@ -58,6 +58,10 @@
     <br /><br />
     ---
     <br /><br />
+    <button id="sendNotification">Send notification</button>
+    <br /><br />
+    ---
+    <br /><br />
     <button id="encryptPayload">Encrypt Payload</button>
     <br /><br />
     ---
@@ -514,6 +518,13 @@
         const parsed = JSON.parse(value)
         console.log(parsed)
         new beacon.Serializer().serialize(parsed).then(console.log).catch(console.error)
+      })
+
+      // Add event listener to the button
+      document.getElementById('sendNotification').addEventListener('click', () => {
+        client
+          .sendNotification('Beacon Test', 'Message', '', 'xtz')
+          .then((res) => console.log('Notification Response', res))
       })
     </script>
   </body>
