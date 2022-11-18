@@ -58,6 +58,10 @@
     <br /><br />
     ---
     <br /><br />
+    <button id="sendNotification">Send notification</button>
+    <br /><br />
+    ---
+    <br /><br />
     <button id="encryptPayload">Encrypt Payload</button>
     <br /><br />
     ---
@@ -101,6 +105,10 @@
     <br /><br />
     <textarea id="beacon-textbox"></textarea>
     <button id="deserializeData">Deserialize Data</button>
+    <br /><br />
+    ---
+    <textarea id="beacon-textbox-serialize"></textarea>
+    <button id="serializeData">Serialize Data</button>
     <br /><br />
     ---
     <br /><br />
@@ -150,9 +158,14 @@
       beacon.setLogger(x)
 
       // Initiate DAppClient
-      const client = new beacon.DAppClient({
+      const client = beacon.getDAppClientInstance({
         name: 'Example DApp', // Name of the DApp,
-        disclaimerText: 'This is an optional <b>disclaimer</b>.'
+        disclaimerText: 'This is an optional <b>disclaimer</b>.',
+        errorMessages: {
+          KT1RPW5kTX6WFxg8JK34rGEU24gqEEudyfvz: {
+            NOT_OWNER: 'You are not the owner of this token.'
+          }
+        }
         // preferredNetwork: beacon.NetworkType.DELPHINET
         // matrixNodes: ['test.papers.tech', 'test2.papers.tech', 'matrix.papers.tech']
         // matrixNodes: ['beacon-node-0.papers.tech:8448']
@@ -489,7 +502,29 @@
       document.getElementById('deserializeData').addEventListener('click', () => {
         const value = document.getElementById('beacon-textbox').value
         console.log('Deserializing:', value)
-        new beacon.Serializer().deserialize(value).then(console.log).catch(console.error)
+
+        new beacon.Serializer()
+          .deserialize(value)
+          .then((res) => {
+            console.log(res), console.log(JSON.stringify(res))
+          })
+          .catch(console.error)
+      })
+
+      // Add event listener to the button
+      document.getElementById('serializeData').addEventListener('click', () => {
+        const value = document.getElementById('beacon-textbox-serialize').value
+        console.log('Serializing:', value)
+        const parsed = JSON.parse(value)
+        console.log(parsed)
+        new beacon.Serializer().serialize(parsed).then(console.log).catch(console.error)
+      })
+
+      // Add event listener to the button
+      document.getElementById('sendNotification').addEventListener('click', () => {
+        client
+          .sendNotification('Beacon Test', 'Message', '', 'xtz')
+          .then((res) => console.log('Notification Response', res))
       })
     </script>
   </body>
