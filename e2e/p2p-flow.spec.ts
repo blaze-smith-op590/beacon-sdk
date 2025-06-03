@@ -56,8 +56,6 @@ test('should send a request to sign', async () => {
 
   await dapp.waitForSelector('p.toast-label', { state: 'visible', timeout: 5_000 })
   await dapp.waitForSelector('div:has-text("Aborted")', { state: 'visible', timeout: 5_000 })
-
-  await dappCtx.close()
 })
 
 test('should send 1 mutez', async () => {
@@ -66,8 +64,6 @@ test('should send 1 mutez', async () => {
 
   await dapp.waitForSelector('p.toast-label', { state: 'visible', timeout: 5_000 })
   await dapp.waitForSelector('div:has-text("Aborted")', { state: 'visible', timeout: 5_000 })
-
-  await dappCtx.close()
 })
 
 test('should send 1 mutez on second tab', async () => {
